@@ -404,17 +404,13 @@
 
 <!-- SCRIPTS -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://alcdn.msauth.net/browser/2.38.0/js/msal-browser.min.js"></script>
 <script>
 // ─── CONFIG ────────────────────────────────────────────────────────────────
 const CLIENT_ID = 'f84089c6-eb34-448d-b1c1-cff670a341bb';
 const REDIRECT_URI = 'https://reyield.github.io/mi-universo/';
 const ONEDRIVE_FOLDER = 'Universo';
 const SCOPES = ['Files.Read', 'Files.Read.All', 'User.Read'];
-
-// ─── MSAL (Microsoft Auth) ─────────────────────────────────────────────────
-const MSAL_SCRIPT = document.createElement('script');
-MSAL_SCRIPT.src = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-authentication-library/2.38.0/msal-browser.min.js';
-document.head.appendChild(MSAL_SCRIPT);
 
 let msalInstance, accessToken;
 let scene, camera, renderer, mediaStars = [], bgStars;
@@ -423,7 +419,8 @@ let mouseLocked = false;
 let nearestStar = null;
 let animationId;
 
-MSAL_SCRIPT.onload = () => {
+// Init MSAL as soon as DOM is ready
+window.addEventListener('DOMContentLoaded', () => {
   msalInstance = new msal.PublicClientApplication({
     auth: {
       clientId: CLIENT_ID,
@@ -433,14 +430,13 @@ MSAL_SCRIPT.onload = () => {
     cache: { cacheLocation: 'sessionStorage' }
   });
 
-  // Handle redirect callback
   msalInstance.handleRedirectPromise().then(response => {
     if (response) {
       accessToken = response.accessToken;
       startUniverse();
     }
   }).catch(err => showError('Error de autenticación: ' + err.message));
-};
+});
 
 async function signIn() {
   if (!msalInstance) { showError('Cargando... intenta de nuevo en un momento.'); return; }
