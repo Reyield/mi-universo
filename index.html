@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nuestro Universo ✦</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Jost:wght@200;300&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000;
+    overflow: hidden;
+    font-family: 'Jost', sans-serif;
+    color: #fff;
+    cursor: crosshair;
+  }
+
+  canvas { display: block; }
+
+  /* LOGIN SCREEN */
+  #login-screen {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    transition: opacity 1.5s ease;
+  }
+
+  #login-screen.fade-out {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .stars-bg {
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,0.8) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 10%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 50% 80%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 10% 60%, rgba(255,255,255,0.7) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 50%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 35% 15%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 65% 45%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 75% 70%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 25% 90%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(2px 2px at 45% 55%, rgba(200,180,255,0.5) 0%, transparent 100%),
+      radial-gradient(2px 2px at 15% 40%, rgba(180,200,255,0.4) 0%, transparent 100%);
+  }
+
+  .nebula {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 30% 50%, rgba(60,20,80,0.4) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 60% at 70% 40%, rgba(20,40,80,0.3) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 30% at 50% 70%, rgba(80,30,60,0.2) 0%, transparent 70%);
+  }
+
+  .login-content {
+    position: relative;
+    text-align: center;
+    animation: fadeInUp 2s ease forwards;
+  }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .title-main {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(3rem, 8vw, 7rem);
+    font-weight: 300;
+    letter-spacing: 0.2em;
+    color: #fff;
+    line-height: 1;
+    text-shadow: 0 0 60px rgba(180,140,255,0.4);
+  }
+
+  .title-sub {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1rem, 2vw, 1.4rem);
+    font-weight: 300;
+    font-style: italic;
+    letter-spacing: 0.4em;
+    color: rgba(255,255,255,0.4);
+    margin-top: 0.5rem;
+    margin-bottom: 3rem;
+  }
+
+  .enter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.8);
+    padding: 14px 40px;
+    font-family: 'Jost', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 200;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.4s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .enter-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(180,140,255,0.1), rgba(100,160,255,0.1));
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
+  .enter-btn:hover {
+    border-color: rgba(255,255,255,0.5);
+    color: #fff;
+    box-shadow: 0 0 30px rgba(180,140,255,0.2);
+  }
+
+  .enter-btn:hover::before { opacity: 1; }
+
+  .enter-btn svg { width: 16px; height: 16px; }
+
+  .hint {
+    margin-top: 2rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: rgba(255,255,255,0.2);
+    text-transform: uppercase;
+  }
+
+  /* HUD */
+  #hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    display: none;
+  }
+
+  #hud.visible { display: block; }
+
+  .hud-corner {
+    position: absolute;
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    color: rgba(255,255,255,0.25);
+    text-transform: uppercase;
+  }
+
+  .hud-top-left { top: 30px; left: 30px; }
+  .hud-top-right { top: 30px; right: 30px; text-align: right; }
+  .hud-bottom-left { bottom: 30px; left: 30px; }
+  .hud-bottom-right { bottom: 30px; right: 30px; text-align: right; }
+
+  .hud-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    font-weight: 300;
+    color: rgba(255,255,255,0.3);
+    letter-spacing: 0.3em;
+    font-style: italic;
+  }
+
+  /* Crosshair center */
+  .crosshair {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 20px;
+    height: 20px;
+  }
+
+  .crosshair::before,
+  .crosshair::after {
+    content: '';
+    position: absolute;
+    background: rgba(255,255,255,0.3);
+  }
+
+  .crosshair::before {
+    width: 1px;
+    height: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .crosshair::after {
+    height: 1px;
+    width: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  /* MEDIA PANEL */
+  #media-panel {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 50;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+  }
+
+  #media-panel.visible {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .media-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(10px);
+  }
+
+  .media-container {
+    position: relative;
+    max-width: min(85vw, 800px);
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .media-frame {
+    border: 1px solid rgba(255,255,255,0.15);
+    box-shadow: 0 0 80px rgba(180,140,255,0.15), 0 0 200px rgba(100,160,255,0.05);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .media-frame img,
+  .media-frame video {
+    display: block;
+    max-width: min(80vw, 760px);
+    max-height: 70vh;
+    object-fit: contain;
+  }
+
+  .media-info {
+    text-align: center;
+  }
+
+  .media-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    font-weight: 300;
+    font-style: italic;
+    color: rgba(255,255,255,0.7);
+    letter-spacing: 0.15em;
+  }
+
+  .media-close {
+    position: absolute;
+    top: -40px;
+    right: 0;
+    background: transparent;
+    border: none;
+    color: rgba(255,255,255,0.4);
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    cursor: pointer;
+    pointer-events: all;
+    font-family: 'Jost', sans-serif;
+    transition: color 0.3s;
+  }
+
+  .media-close:hover { color: #fff; }
+
+  /* LOADING */
+  #loading {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 90;
+  }
+
+  #loading.visible { display: flex; }
+
+  .loading-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.5rem;
+    font-weight: 300;
+    font-style: italic;
+    color: rgba(255,255,255,0.6);
+    letter-spacing: 0.3em;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+  }
+
+  .loading-sub {
+    margin-top: 12px;
+    font-size: 0.6rem;
+    letter-spacing: 0.3em;
+    color: rgba(255,255,255,0.2);
+    text-transform: uppercase;
+  }
+
+  /* ERROR */
+  #error-msg {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(200,50,50,0.15);
+    border: 1px solid rgba(200,50,50,0.3);
+    padding: 12px 24px;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    color: rgba(255,150,150,0.9);
+    display: none;
+    z-index: 200;
+    text-align: center;
+  }
+
+  #star-count {
+    font-size: 1.2rem;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="stars-bg"></div>
+  <div class="nebula"></div>
+  <div class="login-content">
+    <div class="title-main">Nuestro Universo</div>
+    <div class="title-sub">cada estrella, un recuerdo</div>
+    <button class="enter-btn" onclick="signIn()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="12" cy="12" r="10"/>
+        <path d="M12 6v6l4 2"/>
+      </svg>
+      Entrar al universo
+    </button>
+    <div class="hint">Accede con tu cuenta Microsoft</div>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div id="loading">
+  <div class="loading-text">Construyendo el universo...</div>
+  <div class="loading-sub">Leyendo tus recuerdos desde OneDrive</div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-corner hud-top-left">
+    <div class="hud-title">Nuestro Universo</div>
+  </div>
+  <div class="hud-corner hud-top-right">
+    <span id="star-count">0</span> recuerdos
+  </div>
+  <div class="hud-corner hud-bottom-left">
+    WASD · mover &nbsp;|&nbsp; Mouse · mirar &nbsp;|&nbsp; Click · acercarse
+  </div>
+  <div class="hud-corner hud-bottom-right" id="approach-hint"></div>
+  <div class="crosshair"></div>
+</div>
+
+<!-- MEDIA PANEL -->
+<div id="media-panel">
+  <div class="media-backdrop" onclick="closeMedia()"></div>
+  <div class="media-container">
+    <button class="media-close" onclick="closeMedia()">[ cerrar ]</button>
+    <div class="media-frame" id="media-frame"></div>
+    <div class="media-info">
+      <div class="media-name" id="media-name"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ERROR -->
+<div id="error-msg" id="error-msg"></div>
+
+<!-- SCRIPTS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ─── CONFIG ────────────────────────────────────────────────────────────────
+const CLIENT_ID = 'f84089c6-eb34-448d-b1c1-cff670a341bb';
+const REDIRECT_URI = 'https://reyield.github.io/mi-universo/';
+const ONEDRIVE_FOLDER = 'Universo';
+const SCOPES = ['Files.Read', 'Files.Read.All', 'User.Read'];
+
+// ─── MSAL (Microsoft Auth) ─────────────────────────────────────────────────
+const MSAL_SCRIPT = document.createElement('script');
+MSAL_SCRIPT.src = 'https://cdnjs.cloudflare.com/ajax/libs/microsoft-authentication-library/2.38.0/msal-browser.min.js';
+document.head.appendChild(MSAL_SCRIPT);
+
+let msalInstance, accessToken;
+let scene, camera, renderer, mediaStars = [], bgStars;
+let keys = {}, yaw = 0, pitch = 0;
+let mouseLocked = false;
+let nearestStar = null;
+let animationId;
+
+MSAL_SCRIPT.onload = () => {
+  msalInstance = new msal.PublicClientApplication({
+    auth: {
+      clientId: CLIENT_ID,
+      redirectUri: REDIRECT_URI,
+      authority: 'https://login.microsoftonline.com/common'
+    },
+    cache: { cacheLocation: 'sessionStorage' }
+  });
+
+  // Handle redirect callback
+  msalInstance.handleRedirectPromise().then(response => {
+    if (response) {
+      accessToken = response.accessToken;
+      startUniverse();
+    }
+  }).catch(err => showError('Error de autenticación: ' + err.message));
+};
+
+async function signIn() {
+  if (!msalInstance) { showError('Cargando... intenta de nuevo en un momento.'); return; }
+  try {
+    const response = await msalInstance.loginPopup({
+      scopes: SCOPES,
+      prompt: 'select_account'
+    });
+    accessToken = response.accessToken;
+    startUniverse();
+  } catch (e) {
+    if (e.errorCode !== 'user_cancelled') showError('Error al iniciar sesión: ' + e.message);
+  }
+}
+
+async function getToken() {
+  const accounts = msalInstance.getAllAccounts();
+  if (!accounts.length) return null;
+  try {
+    const res = await msalInstance.acquireTokenSilent({ scopes: SCOPES, account: accounts[0] });
+    return res.accessToken;
+  } catch {
+    const res = await msalInstance.acquireTokenPopup({ scopes: SCOPES });
+    return res.accessToken;
+  }
+}
+
+async function fetchOneDriveFiles() {
+  const token = await getToken();
+  const url = `https://graph.microsoft.com/v1.0/me/drive/root:/${ONEDRIVE_FOLDER}:/children?$select=name,file,@microsoft.graph.downloadUrl,id&$top=200`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) throw new Error(`No se pudo leer la carpeta "${ONEDRIVE_FOLDER}". ¿Existe en tu OneDrive?`);
+  const data = await res.json();
+  return (data.value || []).filter(f => f.file && /\.(jpg|jpeg|png|gif|webp|mp4|mov|avi|webm)$/i.test(f.name));
+}
+
+async function getDownloadUrl(fileId) {
+  const token = await getToken();
+  const res = await fetch(`https://graph.microsoft.com/v1.0/me/drive/items/${fileId}`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  const data = await res.json();
+  return data['@microsoft.graph.downloadUrl'];
+}
+
+// ─── UNIVERSE ──────────────────────────────────────────────────────────────
+async function startUniverse() {
+  document.getElementById('login-screen').classList.add('fade-out');
+  document.getElementById('loading').classList.add('visible');
+
+  try {
+    const files = await fetchOneDriveFiles();
+    initThree();
+    buildUniverse(files);
+    document.getElementById('loading').classList.remove('visible');
+    document.getElementById('hud').classList.add('visible');
+    document.getElementById('star-count').textContent = files.length;
+    setupControls();
+    animate();
+  } catch (e) {
+    document.getElementById('loading').classList.remove('visible');
+    showError(e.message || 'Error cargando archivos');
+  }
+}
+
+function initThree() {
+  scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x000000, 0.0008);
+
+  camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 5000);
+  camera.position.set(0, 0, 0);
+
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setClearColor(0x000000);
+  document.body.appendChild(renderer.domElement);
+
+  window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+}
+
+function buildUniverse(files) {
+  // Background stars
+  const bgCount = 8000;
+  const bgGeo = new THREE.BufferGeometry();
+  const bgPos = new Float32Array(bgCount * 3);
+  const bgCol = new Float32Array(bgCount * 3);
+
+  for (let i = 0; i < bgCount; i++) {
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    const r = 300 + Math.random() * 1700;
+    bgPos[i*3]   = r * Math.sin(phi) * Math.cos(theta);
+    bgPos[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+    bgPos[i*3+2] = r * Math.cos(phi);
+
+    // Subtle color variation
+    const t = Math.random();
+    if (t < 0.15) { bgCol[i*3]=0.7; bgCol[i*3+1]=0.8; bgCol[i*3+2]=1.0; }       // blue
+    else if (t < 0.25) { bgCol[i*3]=1.0; bgCol[i*3+1]=0.85; bgCol[i*3+2]=0.7; } // warm
+    else { bgCol[i*3]=1; bgCol[i*3+1]=1; bgCol[i*3+2]=1; }                       // white
+  }
+
+  bgGeo.setAttribute('position', new THREE.BufferAttribute(bgPos, 3));
+  bgGeo.setAttribute('color', new THREE.BufferAttribute(bgCol, 3));
+
+  bgStars = new THREE.Points(bgGeo, new THREE.PointsMaterial({
+    size: 0.6, vertexColors: true, transparent: true, opacity: 0.85,
+    sizeAttenuation: true
+  }));
+  scene.add(bgStars);
+
+  // Media stars (your photos/videos)
+  files.forEach((file, i) => {
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    const r = 40 + Math.random() * 200;
+
+    const pos = new THREE.Vector3(
+      r * Math.sin(phi) * Math.cos(theta),
+      r * Math.sin(phi) * Math.sin(theta),
+      r * Math.cos(phi)
+    );
+
+    // Glow sprite
+    const canvas = document.createElement('canvas');
+    canvas.width = 64; canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    const grad = ctx.createRadialGradient(32,32,0, 32,32,32);
+    grad.addColorStop(0, 'rgba(255,240,200,1)');
+    grad.addColorStop(0.3, 'rgba(220,180,255,0.6)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0,0,64,64);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(3, 3, 1);
+    sprite.position.copy(pos);
+    sprite.userData = { file, opened: false };
+    scene.add(sprite);
+    mediaStars.push(sprite);
+  });
+}
+
+// ─── CONTROLS ──────────────────────────────────────────────────────────────
+function setupControls() {
+  document.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (e.code === 'Escape') closeMedia();
+  });
+  document.addEventListener('keyup', e => keys[e.code] = false);
+
+  renderer.domElement.addEventListener('click', () => {
+    if (!document.getElementById('media-panel').classList.contains('visible')) {
+      renderer.domElement.requestPointerLock();
+    }
+  });
+
+  document.addEventListener('pointerlockchange', () => {
+    mouseLocked = document.pointerLockElement === renderer.domElement;
+  });
+
+  document.addEventListener('mousemove', e => {
+    if (!mouseLocked) return;
+    yaw   -= e.movementX * 0.002;
+    pitch -= e.movementY * 0.002;
+    pitch = Math.max(-Math.PI/2 + 0.01, Math.min(Math.PI/2 - 0.01, pitch));
+  });
+}
+
+const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+const direction = new THREE.Vector3();
+const tempVec = new THREE.Vector3();
+
+function animate() {
+  animationId = requestAnimationFrame(animate);
+
+  // Camera rotation
+  euler.set(pitch, yaw, 0);
+  camera.quaternion.setFromEuler(euler);
+
+  // Movement
+  const speed = keys['ShiftLeft'] || keys['ShiftRight'] ? 0.8 : 0.25;
+  direction.set(0, 0, 0);
+  if (keys['KeyW'] || keys['ArrowUp'])    direction.z -= 1;
+  if (keys['KeyS'] || keys['ArrowDown'])  direction.z += 1;
+  if (keys['KeyA'] || keys['ArrowLeft'])  direction.x -= 1;
+  if (keys['KeyD'] || keys['ArrowRight']) direction.x += 1;
+  if (keys['Space'])   direction.y += 1;
+  if (keys['KeyC'])    direction.y -= 1;
+
+  if (direction.lengthSq() > 0) {
+    direction.normalize().multiplyScalar(speed);
+    tempVec.copy(direction).applyQuaternion(camera.quaternion);
+    camera.position.add(tempVec);
+  }
+
+  // Pulse media stars & check proximity
+  const now = Date.now() * 0.001;
+  let closest = null, closestDist = Infinity;
+
+  mediaStars.forEach(star => {
+    const dist = camera.position.distanceTo(star.position);
+    const pulse = 1 + 0.3 * Math.sin(now * 2 + star.position.x);
+    star.scale.set(3 * pulse, 3 * pulse, 1);
+
+    if (dist < closestDist) { closestDist = dist; closest = star; }
+
+    if (dist < 5 && !star.userData.opened && !document.getElementById('media-panel').classList.contains('visible')) {
+      openMedia(star);
+    }
+  });
+
+  // Approach hint
+  const hint = document.getElementById('approach-hint');
+  if (closest && closestDist < 30) {
+    const pct = Math.round((1 - closestDist / 30) * 100);
+    hint.textContent = `★ ${closest.userData.file.name.replace(/\.[^.]+$/, '')} — ${pct}%`;
+    nearestStar = closest;
+  } else {
+    hint.textContent = '';
+    nearestStar = null;
+  }
+
+  // Slow rotation of bg stars
+  bgStars.rotation.y = now * 0.005;
+  bgStars.rotation.x = now * 0.002;
+
+  renderer.render(scene, camera);
+}
+
+// ─── MEDIA ─────────────────────────────────────────────────────────────────
+async function openMedia(star) {
+  star.userData.opened = true;
+  if (document.pointerLockElement) document.exitPointerLock();
+
+  const panel = document.getElementById('media-panel');
+  const frame = document.getElementById('media-frame');
+  const nameEl = document.getElementById('media-name');
+
+  frame.innerHTML = '<div style="color:rgba(255,255,255,0.3);font-family:Cormorant Garamond,serif;font-size:1.2rem;font-style:italic;padding:60px;letter-spacing:0.3em;">cargando recuerdo...</div>';
+  nameEl.textContent = '';
+  panel.classList.add('visible');
+
+  try {
+    const url = await getDownloadUrl(star.userData.file.id);
+    const name = star.userData.file.name;
+    const isVideo = /\.(mp4|mov|avi|webm)$/i.test(name);
+
+    if (isVideo) {
+      frame.innerHTML = `<video src="${url}" controls autoplay muted loop></video>`;
+    } else {
+      frame.innerHTML = `<img src="${url}" alt="${name}">`;
+    }
+    nameEl.textContent = name.replace(/\.[^.]+$/, '');
+  } catch (e) {
+    frame.innerHTML = '<div style="color:rgba(255,100,100,0.7);padding:40px;font-size:0.8rem;letter-spacing:0.2em;">Error cargando archivo</div>';
+  }
+}
+
+function closeMedia() {
+  const panel = document.getElementById('media-panel');
+  panel.classList.remove('visible');
+  document.getElementById('media-frame').innerHTML = '';
+  // Reset opened flags so you can re-approach
+  mediaStars.forEach(s => s.userData.opened = false);
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 6000);
+}
+</script>
+</body>
+</html>
