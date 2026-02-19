@@ -322,6 +322,94 @@
     text-transform: uppercase;
   }
 
+  /* DROPDOWN */
+  #star-search {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    width: 320px;
+    pointer-events: all;
+  }
+  #star-search.visible { display: flex; }
+
+  #search-input {
+    width: 100%;
+    background: rgba(0,0,0,0.85);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.85);
+    padding: 10px 16px;
+    font-family: 'Jost', sans-serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    outline: none;
+    backdrop-filter: blur(10px);
+  }
+  #search-input::placeholder { color: rgba(255,255,255,0.25); }
+
+  #search-list {
+    width: 100%;
+    max-height: 280px;
+    overflow-y: auto;
+    background: rgba(0,0,0,0.88);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-top: none;
+    backdrop-filter: blur(10px);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.1) transparent;
+  }
+
+  .search-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    color: rgba(255,255,255,0.6);
+    cursor: pointer;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    transition: background 0.2s, color 0.2s;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .search-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+
+  .search-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 6px currentColor;
+  }
+
+  #search-toggle {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 61;
+    background: rgba(0,0,0,0.7);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.5);
+    padding: 8px 20px;
+    font-family: 'Jost', sans-serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    cursor: pointer;
+    pointer-events: all;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s;
+    display: none;
+  }
+  #search-toggle.visible { display: block; }
+  #search-toggle:hover { border-color: rgba(255,255,255,0.4); color: #fff; }
+
   /* ERROR */
   #error-msg {
     position: fixed;
@@ -385,6 +473,15 @@
   </div>
   <div class="hud-corner hud-bottom-right" id="approach-hint"></div>
   <div class="crosshair"></div>
+</div>
+
+<!-- SEARCH TOGGLE BUTTON -->
+<button id="search-toggle" onclick="toggleSearch()">☆ Buscar estrella</button>
+
+<!-- STAR SEARCH DROPDOWN -->
+<div id="star-search">
+  <input id="search-input" type="text" placeholder="buscar por nombre..." oninput="filterStars(this.value)" />
+  <div id="search-list"></div>
 </div>
 
 <!-- MEDIA PANEL -->
@@ -494,6 +591,7 @@ async function startUniverse() {
     document.getElementById('loading').classList.remove('visible');
     document.getElementById('hud').classList.add('visible');
     document.getElementById('star-count').textContent = files.length;
+    document.getElementById('search-toggle').classList.add('visible');
     setupControls();
     animate();
   } catch (e) {
@@ -553,6 +651,15 @@ function buildUniverse(files) {
   }));
   scene.add(bgStars);
 
+  // Star color palette (vivid, distinct from white background stars)
+  const starColors = [
+    { r: 255, g: 220, b: 60,  hex: '#ffdc3c' }, // amarillo
+    { r: 180, g: 80,  b: 255, hex: '#b450ff' }, // morado
+    { r: 60,  g: 160, b: 255, hex: '#3ca0ff' }, // azul
+    { r: 255, g: 80,  b: 80,  hex: '#ff5050' }, // rojo
+    { r: 60,  g: 220, b: 120, hex: '#3cdc78' }, // verde
+  ];
+
   // Media stars (your photos/videos)
   files.forEach((file, i) => {
     const theta = Math.random() * Math.PI * 2;
@@ -565,13 +672,16 @@ function buildUniverse(files) {
       r * Math.cos(phi)
     );
 
-    // Glow sprite
+    const color = starColors[i % starColors.length];
+
+    // Glow sprite with assigned color
     const canvas = document.createElement('canvas');
     canvas.width = 64; canvas.height = 64;
     const ctx = canvas.getContext('2d');
     const grad = ctx.createRadialGradient(32,32,0, 32,32,32);
-    grad.addColorStop(0, 'rgba(255,240,200,1)');
-    grad.addColorStop(0.3, 'rgba(220,180,255,0.6)');
+    grad.addColorStop(0, `rgba(255,255,255,1)`);
+    grad.addColorStop(0.15, `rgba(${color.r},${color.g},${color.b},1)`);
+    grad.addColorStop(0.5, `rgba(${color.r},${color.g},${color.b},0.4)`);
     grad.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0,0,64,64);
@@ -579,19 +689,89 @@ function buildUniverse(files) {
     const tex = new THREE.CanvasTexture(canvas);
     const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
     const sprite = new THREE.Sprite(mat);
-    sprite.scale.set(3, 3, 1);
+    sprite.scale.set(4, 4, 1);
     sprite.position.copy(pos);
-    sprite.userData = { file, opened: false };
+    sprite.userData = { file, opened: false, color: color.hex };
     scene.add(sprite);
     mediaStars.push(sprite);
   });
+
+  // Populate dropdown
+  populateDropdown(mediaStars);
+}
+
+function populateDropdown(stars) {
+  const list = document.getElementById('search-list');
+  list.innerHTML = '';
+  stars.forEach(star => {
+    const name = star.userData.file.name.replace(/\.[^.]+$/, '');
+    const div = document.createElement('div');
+    div.className = 'search-item';
+    div.innerHTML = `<span class="search-dot" style="background:${star.userData.color};color:${star.userData.color}"></span><span style="overflow:hidden;text-overflow:ellipsis">${name}</span>`;
+    div.onclick = () => flyToStar(star);
+    list.appendChild(div);
+  });
+}
+
+function filterStars(query) {
+  const items = document.querySelectorAll('.search-item');
+  items.forEach(item => {
+    const name = item.querySelector('span:last-child').textContent.toLowerCase();
+    item.style.display = name.includes(query.toLowerCase()) ? 'flex' : 'none';
+  });
+}
+
+function toggleSearch() {
+  const panel = document.getElementById('star-search');
+  const btn = document.getElementById('search-toggle');
+  const visible = panel.classList.toggle('visible');
+  btn.textContent = visible ? '✕ Cerrar' : '☆ Buscar estrella';
+  if (visible) {
+    if (document.pointerLockElement) document.exitPointerLock();
+    document.getElementById('search-input').focus();
+  }
+}
+
+function flyToStar(star) {
+  // Close dropdown
+  document.getElementById('star-search').classList.remove('visible');
+  document.getElementById('search-toggle').textContent = '☆ Buscar estrella';
+
+  // Fly camera to just in front of the star
+  const target = star.position.clone();
+  const dir = target.clone().normalize();
+  const startPos = camera.position.clone();
+  const endPos = target.clone().sub(dir.multiplyScalar(4));
+
+  const duration = 1800;
+  const start = performance.now();
+
+  function fly(now) {
+    const t = Math.min((now - start) / duration, 1);
+    const ease = t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
+    camera.position.lerpVectors(startPos, endPos, ease);
+
+    // Also rotate camera to face star
+    const lookDir = target.clone().sub(camera.position).normalize();
+    const targetYaw = Math.atan2(-lookDir.x, -lookDir.z);
+    const targetPitch = Math.asin(lookDir.y);
+    yaw = yaw + (targetYaw - yaw) * ease;
+    pitch = pitch + (targetPitch - pitch) * ease;
+
+    if (t < 1) requestAnimationFrame(fly);
+  }
+  requestAnimationFrame(fly);
 }
 
 // ─── CONTROLS ──────────────────────────────────────────────────────────────
 function setupControls() {
   document.addEventListener('keydown', e => {
     keys[e.code] = true;
-    if (e.code === 'Escape') closeMedia();
+    if (e.code === 'Escape') {
+      closeMedia();
+      document.getElementById('star-search').classList.remove('visible');
+      document.getElementById('search-toggle').textContent = '☆ Buscar estrella';
+    }
   });
   document.addEventListener('keyup', e => keys[e.code] = false);
 
@@ -643,18 +823,25 @@ function animate() {
   // Pulse media stars & check proximity
   const now = Date.now() * 0.001;
   let closest = null, closestDist = Infinity;
+  const panelVisible = document.getElementById('media-panel').classList.contains('visible');
 
   mediaStars.forEach(star => {
     const dist = camera.position.distanceTo(star.position);
-    const pulse = 1 + 0.3 * Math.sin(now * 2 + star.position.x);
-    star.scale.set(3 * pulse, 3 * pulse, 1);
+    const pulse = 1 + 0.35 * Math.sin(now * 2 + star.position.x);
+    star.scale.set(4 * pulse, 4 * pulse, 1);
 
     if (dist < closestDist) { closestDist = dist; closest = star; }
 
-    if (dist < 5 && !star.userData.opened && !document.getElementById('media-panel').classList.contains('visible')) {
+    // Open when very close
+    if (dist < 5 && !star.userData.opened && !panelVisible) {
       openMedia(star);
     }
   });
+
+  // Auto-close if we walked away from the star that's showing
+  if (panelVisible && closest && closestDist > 12) {
+    closeMedia();
+  }
 
   // Approach hint
   const hint = document.getElementById('approach-hint');
